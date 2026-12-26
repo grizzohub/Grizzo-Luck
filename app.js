@@ -1,5 +1,5 @@
 "use strict";
-/* Grizzo Sorteio v1.0.0 — roleta, dados, moeda, número e lista.
+/* Grizzo Luck v1.1.0 — roleta, dados, moeda, número e lista.
    Sem service worker (padrão Grizzo's Hub): atualização é só subir os arquivos. */
 
 /* ---------- Lógica pura (testável isolada) ---------- */
@@ -8,7 +8,11 @@ function pickIndex(length, rand) {
   var r = (rand || Math.random)();
   return Math.min(length - 1, Math.floor(r * length));
 }
-function rollDie(rand) { return pickIndex(6, rand) + 1; }
+var DICE_TYPES = [4, 6, 8, 10, 12, 20, 100];
+function rollDie(sides, rand) {
+  if (DICE_TYPES.indexOf(sides) < 0) sides = 6;
+  return pickIndex(sides, rand) + 1;
+}
 function flipCoin(rand) { return pickIndex(2, rand) === 0 ? "heads" : "tails"; }
 function randomInt(min, max, rand) {
   min = Math.ceil(min); max = Math.floor(max);
@@ -33,7 +37,7 @@ function wheelTargetRotation(current, winner, count, spins, jitterRand) {
   return current + spins * Math.PI * 2 + delta;
 }
 if (typeof module !== "undefined" && module.exports) {
-  module.exports = { pickIndex, rollDie, flipCoin, randomInt, wheelWinnerAt, wheelTargetRotation };
+  module.exports = { DICE_TYPES, pickIndex, rollDie, flipCoin, randomInt, wheelWinnerAt, wheelTargetRotation };
 }
 
 /* ---------- App ---------- */
@@ -42,13 +46,17 @@ if (typeof document !== "undefined") (function () {
     pt: {
       tagline: "Roleta, dados, moeda, número e lista — sorteie qualquer coisa em segundos.",
       tabWheel: "Roleta", tabDice: "Dados", tabCoin: "Moeda", tabNumber: "Número", tabList: "Lista",
+      backMenu: "← Menu",
+      descWheel: "Gire com as suas opções", descDice: "De D4 a D100, até 6 dados",
+      descCoin: "Cara ou coroa", descNumber: "Um número no intervalo",
+      descList: "Sorteie um nome da lista",
       spin: "GIRAR", spinning: "…", options: "Opções",
       optionsHint: "Edite à vontade: toque no × para remover e adicione as suas. Ficam salvas neste aparelho.",
       add: "Adicionar", addPlaceholder: "Nova opção…",
       shuffle: "Embaralhar", resetExamples: "Voltar aos exemplos",
       removeWinner: "Remover vencedora e girar de novo",
       winner: "Resultado", needTwo: "Adicione pelo menos 2 opções para girar.",
-      howManyDice: "Quantos dados?", roll: "Rolar dados", total: "Soma",
+      howManyDice: "Quantos dados?", diceType: "Tipo de dado", roll: "Rolar dados", total: "Soma",
       heads: "CARA", tails: "COROA", flip: "Jogar moeda", coinResult: "Deu",
       min: "Mínimo", max: "Máximo", drawNumber: "Sortear número", numberResult: "Número sorteado",
       listTitle: "Nomes ou itens", listHint: "Um por linha. Fica salvo neste aparelho.",
@@ -63,13 +71,17 @@ if (typeof document !== "undefined") (function () {
     en: {
       tagline: "Wheel, dice, coin, number and list — draw anything in seconds.",
       tabWheel: "Wheel", tabDice: "Dice", tabCoin: "Coin", tabNumber: "Number", tabList: "List",
+      backMenu: "← Menu",
+      descWheel: "Spin with your own options", descDice: "D4 to D100, up to 6 dice",
+      descCoin: "Heads or tails", descNumber: "A number in your range",
+      descList: "Draw a name from the list",
       spin: "SPIN", spinning: "…", options: "Options",
       optionsHint: "Edit freely: tap × to remove and add your own. They stay saved on this device.",
       add: "Add", addPlaceholder: "New option…",
       shuffle: "Shuffle", resetExamples: "Back to examples",
       removeWinner: "Remove winner and spin again",
       winner: "Result", needTwo: "Add at least 2 options to spin.",
-      howManyDice: "How many dice?", roll: "Roll dice", total: "Total",
+      howManyDice: "How many dice?", diceType: "Dice type", roll: "Roll dice", total: "Total",
       heads: "HEADS", tails: "TAILS", flip: "Flip coin", coinResult: "It's",
       min: "Minimum", max: "Maximum", drawNumber: "Draw number", numberResult: "Drawn number",
       listTitle: "Names or items", listHint: "One per line. Saved on this device.",
@@ -125,17 +137,22 @@ if (typeof document !== "undefined") (function () {
     el.classList.remove("pop"); void el.offsetWidth; el.classList.add("pop");
   }
 
-  /* ---------- Abas ---------- */
-  var tabs = Array.prototype.slice.call(document.querySelectorAll(".tab"));
+  /* ---------- Tela inicial e navegação ---------- */
   function openTool(name) {
-    tabs.forEach(function (b) { b.classList.toggle("active", b.dataset.tool === name); });
+    $("panel-inicio").hidden = name !== "inicio";
     ["roleta", "dado", "moeda", "numero", "lista"].forEach(function (n) {
       $("panel-" + n).hidden = n !== name;
     });
-    store.set("tool", name);
+    window.scrollTo(0, 0);
+    if (name === "roleta") drawWheel();
   }
-  tabs.forEach(function (b) { b.addEventListener("click", function () { openTool(b.dataset.tool); }); });
-  $("brand-home").addEventListener("click", function (e) { e.preventDefault(); openTool("roleta"); });
+  document.querySelectorAll(".menu-card").forEach(function (b) {
+    b.addEventListener("click", function () { openTool(b.dataset.tool); });
+  });
+  document.querySelectorAll("[data-back]").forEach(function (b) {
+    b.addEventListener("click", function () { openTool("inicio"); });
+  });
+  $("brand-home").addEventListener("click", function (e) { e.preventDefault(); openTool("inicio"); });
 
   /* ---------- Roleta ---------- */
   var options = store.get("options", null);
@@ -241,16 +258,25 @@ if (typeof document !== "undefined") (function () {
 
   /* ---------- Dados ---------- */
   var diceCount = Math.min(6, Math.max(1, store.get("dice", 2) || 2));
+  var diceSides = store.get("diceType", 6);
+  if (DICE_TYPES.indexOf(diceSides) < 0) diceSides = 6;
   var PIPS = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
   function renderDice(values, rolling) {
     var area = $("dice-area"); area.innerHTML = "";
     values.forEach(function (v) {
       var die = document.createElement("div");
       die.className = "die" + (rolling ? " rolling" : "");
-      for (var cell = 0; cell < 9; cell++) {
-        var s = document.createElement("span");
-        if (PIPS[v].indexOf(cell) >= 0) s.className = "pip";
-        die.appendChild(s);
+      if (diceSides === 6) {
+        for (var cell = 0; cell < 9; cell++) {
+          var s = document.createElement("span");
+          if (PIPS[v].indexOf(cell) >= 0) s.className = "pip";
+          die.appendChild(s);
+        }
+      } else {
+        die.classList.add("number-die");
+        var val = document.createElement("span"); val.className = "die-value"; val.textContent = v;
+        var typ = document.createElement("span"); typ.className = "die-type"; typ.textContent = "D" + diceSides;
+        die.appendChild(val); die.appendChild(typ);
       }
       area.appendChild(die);
     });
@@ -263,10 +289,23 @@ if (typeof document !== "undefined") (function () {
       b.textContent = n;
       b.addEventListener("click", function () {
         diceCount = n; store.set("dice", n); renderDiceCount();
-        renderDice(Array(n).fill(6), false); $("dice-result").innerHTML = "";
+        renderDice(Array(n).fill(diceSides), false); $("dice-result").innerHTML = "";
       });
       row.appendChild(b);
     })(i);
+  }
+  function renderDiceTypes() {
+    var row = $("dice-type-row"); row.innerHTML = "";
+    DICE_TYPES.forEach(function (sides) {
+      var b = document.createElement("button");
+      b.type = "button"; b.className = "count-btn" + (sides === diceSides ? " active" : "");
+      b.textContent = "D" + sides;
+      b.addEventListener("click", function () {
+        diceSides = sides; store.set("diceType", sides); renderDiceTypes();
+        renderDice(Array(diceCount).fill(diceSides), false); $("dice-result").innerHTML = "";
+      });
+      row.appendChild(b);
+    });
   }
   var rolling = false;
   $("roll-btn").addEventListener("click", function () {
@@ -274,11 +313,11 @@ if (typeof document !== "undefined") (function () {
     $("dice-result").innerHTML = "";
     var ticks = 0;
     var iv = setInterval(function () {
-      renderDice(Array.from({ length: diceCount }, function () { return rollDie(); }), true);
+      renderDice(Array.from({ length: diceCount }, function () { return rollDie(diceSides); }), true);
       beep(300 + Math.random() * 300, 0.04, "square", 0.02);
       if (++ticks >= 12) {
         clearInterval(iv); rolling = false;
-        var values = Array.from({ length: diceCount }, function () { return rollDie(); });
+        var values = Array.from({ length: diceCount }, function () { return rollDie(diceSides); });
         renderDice(values, false);
         var sum = values.reduce(function (a, b) { return a + b; }, 0);
         showResult($("dice-result"), t("total"), String(sum));
@@ -406,9 +445,9 @@ if (typeof document !== "undefined") (function () {
   /* ---------- Início ---------- */
   $("num-min").value = store.get("numMin", 1);
   $("num-max").value = store.get("numMax", 100);
+  renderDiceTypes();
   renderDiceCount();
-  renderDice(Array(diceCount).fill(6), false);
+  renderDice(Array(diceCount).fill(diceSides), false);
   applyLang();
-  var savedTool = store.get("tool", "roleta");
-  openTool(["roleta", "dado", "moeda", "numero", "lista"].indexOf(savedTool) >= 0 ? savedTool : "roleta");
+  openTool("inicio"); /* sempre abre na tela inicial */
 })();

@@ -3,21 +3,21 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Grizzo Sorteio — Grizzo's Hub</title>
-<meta name="description" content="Grizzo Sorteio: roleta, dados, moeda, número e lista. Sorteie qualquer coisa em segundos, em português e inglês.">
+<title>Grizzo Luck — Grizzo's Hub</title>
+<meta name="description" content="Grizzo Luck: roleta, dados, moeda, número e lista. Sorteie qualquer coisa em segundos, em português e inglês.">
 <meta name="theme-color" content="#000000">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="logo.svg" type="image/svg+xml">
-<link rel="icon" href="icon-512.png?v=1.0.0" type="image/png" sizes="512x512">
-<link rel="shortcut icon" href="icon-192.png?v=1.0.0" type="image/png">
-<link rel="apple-touch-icon" href="icon-192.png?v=1.0.0">
-<link rel="stylesheet" href="styles.css?v=1.0.0">
+<link rel="icon" href="icon-512.png?v=1.1.0" type="image/png" sizes="512x512">
+<link rel="shortcut icon" href="icon-192.png?v=1.1.0" type="image/png">
+<link rel="apple-touch-icon" href="icon-192.png?v=1.1.0">
+<link rel="stylesheet" href="styles.css?v=1.1.0">
 </head>
 <body>
 <header class="topbar">
   <a class="brand" href="#" id="brand-home">
     <img class="brand-logo" src="logo.svg" alt="" width="38" height="38">
-    <span>Grizzo Sorteio</span>
+    <span>Grizzo Luck</span>
   </a>
   <div class="top-actions">
     <button class="pill-btn" id="sound-btn" type="button" aria-pressed="true"></button>
@@ -26,18 +26,47 @@
 </header>
 
 <main>
-  <p class="tagline" data-i18n="tagline"></p>
-
-  <nav class="tabs" role="tablist" aria-label="Ferramentas">
-    <button class="tab active" type="button" role="tab" data-tool="roleta" data-i18n="tabWheel"></button>
-    <button class="tab" type="button" role="tab" data-tool="dado" data-i18n="tabDice"></button>
-    <button class="tab" type="button" role="tab" data-tool="moeda" data-i18n="tabCoin"></button>
-    <button class="tab" type="button" role="tab" data-tool="numero" data-i18n="tabNumber"></button>
-    <button class="tab" type="button" role="tab" data-tool="lista" data-i18n="tabList"></button>
-  </nav>
+  <!-- TELA INICIAL -->
+  <section id="panel-inicio">
+    <div class="hero">
+      <img class="hero-logo" src="logo.svg" alt="" width="110" height="110">
+      <h1>Grizzo Luck</h1>
+      <p class="tagline" data-i18n="tagline"></p>
+    </div>
+    <nav class="menu-grid" aria-label="Ferramentas">
+      <button class="menu-card" type="button" data-tool="roleta">
+        <span class="menu-icon" aria-hidden="true">◎</span>
+        <span class="menu-name" data-i18n="tabWheel"></span>
+        <span class="menu-desc" data-i18n="descWheel"></span>
+      </button>
+      <button class="menu-card" type="button" data-tool="dado">
+        <span class="menu-icon" aria-hidden="true">⚄</span>
+        <span class="menu-name" data-i18n="tabDice"></span>
+        <span class="menu-desc" data-i18n="descDice"></span>
+      </button>
+      <button class="menu-card" type="button" data-tool="moeda">
+        <span class="menu-icon" aria-hidden="true">★</span>
+        <span class="menu-name" data-i18n="tabCoin"></span>
+        <span class="menu-desc" data-i18n="descCoin"></span>
+      </button>
+      <button class="menu-card" type="button" data-tool="numero">
+        <span class="menu-icon" aria-hidden="true">#</span>
+        <span class="menu-name" data-i18n="tabNumber"></span>
+        <span class="menu-desc" data-i18n="descNumber"></span>
+      </button>
+      <button class="menu-card wide" type="button" data-tool="lista">
+        <span class="menu-icon" aria-hidden="true">☰</span>
+        <span class="menu-name" data-i18n="tabList"></span>
+        <span class="menu-desc" data-i18n="descList"></span>
+      </button>
+    </nav>
+    <a class="hub-link" href="https://grizzohub.grizzohub.workers.dev/" target="_blank" rel="noopener" data-i18n="otherGames"></a>
+  </section>
 
   <!-- ROLETA -->
-  <section class="panel" id="panel-roleta">
+  <section class="panel" id="panel-roleta" hidden>
+    <button class="back-btn" type="button" data-back data-i18n="backMenu"></button>
+    <h2 class="tool-title" data-i18n="tabWheel"></h2>
     <div class="wheel-wrap">
       <div class="pointer" aria-hidden="true"></div>
       <canvas id="wheel" width="640" height="640" aria-label="Roleta"></canvas>
@@ -62,8 +91,12 @@
 
   <!-- DADO -->
   <section class="panel" id="panel-dado" hidden>
+    <button class="back-btn" type="button" data-back data-i18n="backMenu"></button>
+    <h2 class="tool-title" data-i18n="tabDice"></h2>
     <div class="dice-area" id="dice-area"></div>
     <div class="result" id="dice-result" aria-live="polite"></div>
+    <h2 data-i18n="diceType"></h2>
+    <div class="row center wrap" id="dice-type-row" role="group"></div>
     <h2 data-i18n="howManyDice"></h2>
     <div class="row center" id="dice-count-row" role="group"></div>
     <button class="btn big" id="roll-btn" type="button" data-i18n="roll"></button>
@@ -71,6 +104,8 @@
 
   <!-- MOEDA -->
   <section class="panel" id="panel-moeda" hidden>
+    <button class="back-btn" type="button" data-back data-i18n="backMenu"></button>
+    <h2 class="tool-title" data-i18n="tabCoin"></h2>
     <div class="coin-scene">
       <div class="coin" id="coin">
         <div class="coin-face coin-heads"><span class="coin-symbol">★</span><span data-i18n="heads"></span></div>
@@ -83,6 +118,8 @@
 
   <!-- NÚMERO -->
   <section class="panel" id="panel-numero" hidden>
+    <button class="back-btn" type="button" data-back data-i18n="backMenu"></button>
+    <h2 class="tool-title" data-i18n="tabNumber"></h2>
     <div class="number-display" id="number-display">?</div>
     <div class="result" id="number-result" aria-live="polite"></div>
     <div class="row minmax">
@@ -94,6 +131,8 @@
 
   <!-- LISTA -->
   <section class="panel" id="panel-lista" hidden>
+    <button class="back-btn" type="button" data-back data-i18n="backMenu"></button>
+    <h2 class="tool-title" data-i18n="tabList"></h2>
     <div class="result big-result" id="list-result" aria-live="polite"></div>
     <h2 data-i18n="listTitle"></h2>
     <p class="hint" data-i18n="listHint"></p>
@@ -107,16 +146,15 @@
     <p class="hint" id="history-empty" data-i18n="historyEmpty"></p>
   </section>
 
-  <a class="hub-link" href="https://grizzohub.grizzohub.workers.dev/" target="_blank" rel="noopener" data-i18n="otherGames"></a>
 </main>
 
 <footer class="footer">
-  Grizzo's Hub · v1.0.0
+  Grizzo's Hub · v1.1.0
   <span class="footer-social">
     <a href="https://instagram.com/grizzohub" target="_blank" rel="noopener" aria-label="Instagram @grizzohub"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="2.5" y="2.5" width="19" height="19" rx="5.5"/><circle cx="12" cy="12" r="4.25"/><circle cx="17.4" cy="6.6" r="0.6" fill="currentColor" stroke="none"/></svg></a>
     <a href="https://x.com/grizzohub" target="_blank" rel="noopener" aria-label="X @grizzohub"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231 5.451-6.231Zm-1.161 17.52h1.833L7.084 4.126H5.117l11.966 15.644Z"/></svg></a>
   </span>
 </footer>
-<script src="app.js?v=1.0.0"></script>
+<script src="app.js?v=1.1.0"></script>
 </body>
 </html>

@@ -1,6 +1,6 @@
-# Grizzo Sorteio v1.0.0
+# Grizzo Luck v1.1.0
 
-App de sorteios da Grizzo's Hub (categoria App): roleta editável, dados (1–6),
+App de sorteios da Grizzo's Hub (categoria App): tela inicial com menu, roleta editável, dados de RPG (D4–D100, 1–6 dados),
 moeda cara/coroa, número em intervalo e sorteio por lista de nomes.
 Português e inglês, som opcional, tudo salvo no aparelho (localStorage).
 
